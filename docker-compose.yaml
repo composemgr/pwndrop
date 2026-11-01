@@ -1,63 +1,35 @@
-# nginx proxy address - http://172.17.0.1:8110
+# nginx proxy address - http://172.17.0.1:64320
 
 name: pwndrop
 x-logging: &default-logging
-  driver: json-file
   options:
-    max-size: "5m"
-    max-file: "1"
+    max-size: '5m'
+    max-file: '1'
+  driver: json-file
 
 services:
-  pwndrop:
+  app:
     image: ghcr.io/nikitastupin/pwndrop:latest
-    pull_policy: always
     container_name: pwndrop-app
+    domainname: ${BASE_DOMAIN_NAME:-example.com}
     hostname: ${BASE_HOST_NAME:-$HOSTNAME}
     restart: always
+    pull_policy: always
     logging: *default-logging
-    networks:
-      - pwndrop
-      - proxy
-      - cloudflare
-    ports:
-      - "172.17.0.1:8110:8080"
     environment:
       TZ: ${TZ:-America/New_York}
-      PWNDROP_SECRET: ${APP_SECRET_KEY:-changeme_secret_key_min_32_chars}
-      PWNDROP_ADMIN_USER: ${APP_ADMIN_USER:-admin}
-      PWNDROP_ADMIN_PASS: ${APP_ADMIN_PASS:-changeme_admin_password}
       CONTAINER_NAME: pwndrop-app
       HOSTNAME: ${BASE_HOST_NAME:-$HOSTNAME}
+      PORT: 80
+      DATA_DIR: /var/lib/pwndrop
+    ports:
+      - '172.17.0.1:64320:80'
     volumes:
-      - ./volumes/config/pwndrop:/config
-      - ./volumes/data/pwndrop:/data
-    healthcheck:
-      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8080"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-    labels:
-      - 'traefik.enable=true'
-      - 'cloudflare.enable=true'
-      - 'traefik.docker.network=proxy'
-      - 'cloudflare.service=http://pwndrop-app:8080'
-      - 'cloudflare.hostname=pwndrop.${CLOUDFLARE_ZONE_NAME:-}'
-      - 'traefik.http.routers.pwndrop-app.entrypoints=http'
-      - 'traefik.http.routers.pwndrop-app-secure.tls=true'
-      - 'traefik.http.routers.pwndrop-app.rule=Host($(${BASE_HOST_NAME:-$HOSTNAME}))'
-      - 'traefik.http.middlewares.pwndrop-app-https-redirect.redirectscheme.scheme=https'
-      - 'traefik.http.routers.pwndrop-app.middlewares=pwndrop-app-https-redirect'
-      - 'traefik.http.routers.pwndrop-app-secure.entrypoints=https'
-      - 'traefik.http.routers.pwndrop-app-secure.rule=Host($(${BASE_HOST_NAME:-$HOSTNAME}))'
-      - 'traefik.http.routers.pwndrop-app-secure.tls.certresolver=cloudflare'
-      - 'traefik.http.routers.pwndrop-app-secure.service=pwndrop-app'
-      - 'traefik.http.services.pwndrop-app.loadbalancer.server.port=8080'
+      - './volumes/data/pwndrop:/var/lib/pwndrop:z'
+    networks:
+      - pwndrop
 
 networks:
   pwndrop:
     name: pwndrop
     external: false
-  proxy:
-    external: true
-  cloudflare:
-    external: true

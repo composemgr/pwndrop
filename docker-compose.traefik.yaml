@@ -1,0 +1,48 @@
+name: pwndrop
+x-logging: &default-logging
+  options:
+    max-size: '5m'
+    max-file: '1'
+  driver: json-file
+
+services:
+
+  app:
+    image: ghcr.io/nikitastupin/pwndrop:latest
+    container_name: pwndrop-app
+    domainname: ${BASE_DOMAIN_NAME:-example.com}
+    hostname: ${BASE_HOST_NAME:-$HOSTNAME}
+    restart: always
+    pull_policy: always
+    logging: *default-logging
+    environment:
+      TZ: ${TZ:-America/New_York}
+      CONTAINER_NAME: pwndrop-app
+      HOSTNAME: ${BASE_HOST_NAME:-$HOSTNAME}
+      PORT: 80
+      DATA_DIR: /var/lib/pwndrop
+    volumes:
+      - './volumes/data/pwndrop:/var/lib/pwndrop:z'
+    labels:
+      - 'traefik.enable=true'
+      - 'traefik.docker.network=traefik'
+      - 'traefik.http.routers.pwndrop-app.entrypoints=http'
+      - 'traefik.http.routers.pwndrop-app.rule=Host(${BASE_HOST_NAME:-$HOSTNAME})'
+      - 'traefik.http.routers.pwndrop-app.middlewares=pwndrop-app-https-redirect'
+      - 'traefik.http.middlewares.pwndrop-app-https-redirect.redirectscheme.scheme=https'
+      - 'traefik.http.routers.pwndrop-app-secure.entrypoints=https'
+      - 'traefik.http.routers.pwndrop-app-secure.rule=Host(${BASE_HOST_NAME:-$HOSTNAME})'
+      - 'traefik.http.routers.pwndrop-app-secure.tls.certresolver=cloudflare'
+      - 'traefik.http.routers.pwndrop-app-secure.service=pwndrop-app'
+      - 'traefik.http.services.pwndrop-app.loadbalancer.server.port=80'
+    networks:
+      - pwndrop
+      - traefik
+
+networks:
+  pwndrop:
+    name: pwndrop
+    external: false
+  traefik:
+    name: traefik
+    external: true

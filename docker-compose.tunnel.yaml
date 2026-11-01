@@ -1,0 +1,40 @@
+name: pwndrop
+x-logging: &default-logging
+  options:
+    max-size: '5m'
+    max-file: '1'
+  driver: json-file
+
+services:
+
+  app:
+    image: ghcr.io/nikitastupin/pwndrop:latest
+    container_name: pwndrop-app
+    domainname: ${BASE_DOMAIN_NAME:-example.com}
+    hostname: ${BASE_HOST_NAME:-$HOSTNAME}
+    restart: always
+    pull_policy: always
+    logging: *default-logging
+    environment:
+      TZ: ${TZ:-America/New_York}
+      CONTAINER_NAME: pwndrop-app
+      HOSTNAME: ${BASE_HOST_NAME:-$HOSTNAME}
+      PORT: 80
+      DATA_DIR: /var/lib/pwndrop
+    volumes:
+      - './volumes/data/pwndrop:/var/lib/pwndrop:z'
+    labels:
+      - 'cloudflare.enable=true'
+      - 'cloudflare.service=http://pwndrop-app:80'
+      - 'cloudflare.hostname=${BASE_HOST_NAME:-$HOSTNAME}'
+    networks:
+      - pwndrop
+      - cloudflare
+
+networks:
+  pwndrop:
+    name: pwndrop
+    external: false
+  cloudflare:
+    name: cloudflare
+    external: true
