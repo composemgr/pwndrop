@@ -8,7 +8,7 @@ PwnDrop — self-hosted file hosting for sharing payloads and private files
 
 ## 🚀 Services
 
-- **app**: `ghcr.io/nikitastupin/pwndrop:latest`
+- **app**: `linuxserver/pwndrop:latest`
 
 ### Infrastructure Components
 
